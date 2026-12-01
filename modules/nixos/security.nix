@@ -1,4 +1,5 @@
-_: {
+{ pkgs, ... }:
+{
   security.polkit.enable = true;
 
   security.pam = {
@@ -18,4 +19,10 @@ _: {
   };
 
   services.fprintd.enable = true;
+
+  # Synaptics sensor leaves fprintd stuck holding its claim after a suspend mid-verify
+  # (libfprint#596, #538); SIGTERM hangs 90s, so KILL and let D-Bus respawn it on the next claim
+  powerManagement.resumeCommands = ''
+    ${pkgs.systemd}/bin/systemctl kill -s KILL fprintd.service || true
+  '';
 }

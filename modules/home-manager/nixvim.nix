@@ -124,7 +124,22 @@
             };
           };
           tinymist.enable = true;
+          postgres_lsp.enable = true;
         };
+      };
+
+      lint = {
+        enable = true;
+        autoInstall.enable = true;
+        lintersByFt.sql = [ "sqlfluff" ];
+        # --stdin-filename makes sqlfluff find the .sqlfluff config next to the file, not nvim's cwd
+        linters.sqlfluff.args = [
+          "lint"
+          "--format=json"
+          "--stdin-filename"
+          { __raw = "function() return vim.api.nvim_buf_get_name(0) end"; }
+          "-"
+        ];
       };
 
       direnv.enable = true;
@@ -149,11 +164,15 @@
 
       conform-nvim = {
         enable = true;
+        autoInstall.enable = true;
         settings = {
-          format_on_save = {
-            lsp_fallback = true;
-            timeout_ms = 500;
-          };
+          formatters_by_ft.sql = [ "sqlfluff" ];
+          # sqlfluff takes ~0.5s even on tiny files, so give sql more than the default 500ms
+          format_on_save.__raw = ''
+            function(bufnr)
+              return { lsp_fallback = true, timeout_ms = vim.bo[bufnr].filetype == "sql" and 5000 or 500 }
+            end
+          '';
         };
       };
 
